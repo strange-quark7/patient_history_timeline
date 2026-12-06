@@ -35,7 +35,7 @@ def register(name: str):
 
 def get_extractor(name: str, **kwargs) -> Extractor:
     # Import built-ins lazily so optional dependencies stay optional.
-    from medtimeline.extract import claude, fixture  # noqa: F401
+    from medtimeline.extract import claude, fixture, local  # noqa: F401
 
     if name not in _REGISTRY:
         raise ValueError(f"Unknown extractor '{name}'. Available: {', '.join(sorted(_REGISTRY))}")
@@ -43,6 +43,6 @@ def get_extractor(name: str, **kwargs) -> Extractor:
 
 
 def available_extractors() -> list[str]:
-    from medtimeline.extract import claude, fixture  # noqa: F401
+    from medtimeline.extract import claude, fixture, local  # noqa: F401
 
     return sorted(_REGISTRY)
