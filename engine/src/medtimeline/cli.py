@@ -18,13 +18,19 @@ from medtimeline.timeline import PatientHistory, build_history
 from medtimeline.views import Lens, SortBy, build_view
 
 
-def cmd_build(args: argparse.Namespace) -> int:
+def _extractor_kwargs(args: argparse.Namespace) -> dict:
     kwargs = {}
     if args.extractor == "fixture" and args.fixtures:
         kwargs["folder"] = args.fixtures
-    if args.extractor == "claude" and args.model:
+    if args.extractor in ("claude", "medgemma", "local") and args.model:
         kwargs["model"] = args.model
-    extractor = get_extractor(args.extractor, **kwargs)
+    if args.extractor in ("medgemma", "local") and getattr(args, "url", None):
+        kwargs["base_url"] = args.url
+    return kwargs
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    extractor = get_extractor(args.extractor, **_extractor_kwargs(args))
 
     if not load_folder(args.folder):
         print(f"No supported files in {args.folder}", file=sys.stderr)
@@ -53,12 +59,7 @@ def cmd_build(args: argparse.Namespace) -> int:
 def cmd_eval(args: argparse.Namespace) -> int:
     from medtimeline.evaluate import run_eval
 
-    kwargs = {}
-    if args.extractor == "fixture" and args.fixtures:
-        kwargs["folder"] = args.fixtures
-    if args.extractor == "claude" and args.model:
-        kwargs["model"] = args.model
-    scores = run_eval(get_extractor(args.extractor, **kwargs), args.docs, args.gold)
+    scores = run_eval(get_extractor(args.extractor, **_extractor_kwargs(args)), args.docs, args.gold)
     print(scores.report())
     return 0
 
@@ -84,7 +85,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("folder")
     b.add_argument("--out", default="history.json")
     b.add_argument("--extractor", default="claude")
-    b.add_argument("--model", help="Model id for the claude extractor")
+    b.add_argument("--model", help="Model id for the claude or local extractor")
+    b.add_argument("--url", help="Local model server address for the medgemma/local extractor (default http://127.0.0.1:8088/v1)")
     b.add_argument("--fixtures", help="Folder of pre-made extractions for the fixture extractor")
     b.add_argument("--cache", help="Folder to cache per-page extractions in (avoids paying twice)")
     b.set_defaults(func=cmd_build)
@@ -94,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("gold")
     v.add_argument("--extractor", default="claude")
     v.add_argument("--model")
+    v.add_argument("--url")
     v.add_argument("--fixtures")
     v.set_defaults(func=cmd_eval)
 
